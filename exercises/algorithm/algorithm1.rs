@@ -2,8 +2,6 @@
 	single linked list merge
 	This problem requires you to merge two ordered singly linked lists into one ordered singly linked list
 */
-// I AM NOT DONE
-
 use std::fmt::{self, Display, Formatter};
 use std::ptr::NonNull;
 use std::vec::*;
@@ -69,14 +67,47 @@ impl<T> LinkedList<T> {
             },
         }
     }
-	pub fn merge(list_a:LinkedList<T>,list_b:LinkedList<T>) -> Self
+	pub fn merge(mut list_a:LinkedList<T>,mut list_b:LinkedList<T>) -> Self
+	where
+		T: Ord,
 	{
-		//TODO
-		Self {
-            length: 0,
-            start: None,
-            end: None,
-        }
+		let mut result = Self::new();
+		let mut pa = list_a.start;
+		let mut pb = list_b.start;
+		list_a.start = None;
+		list_a.end = None;
+		list_a.length = 0;
+		list_b.start = None;
+		list_b.end = None;
+		list_b.length = 0;
+
+		while pa.is_some() || pb.is_some() {
+			let take_a = match (pa, pb) {
+				(Some(a), Some(b)) => unsafe { (*a.as_ptr()).val <= (*b.as_ptr()).val },
+				(Some(_), None) => true,
+				(None, Some(_)) => false,
+				(None, None) => unreachable!(),
+			};
+			let p = if take_a {
+				let p = pa.unwrap();
+				pa = unsafe { (*p.as_ptr()).next };
+				p
+			} else {
+				let p = pb.unwrap();
+				pb = unsafe { (*p.as_ptr()).next };
+				p
+			};
+			let mut node = unsafe { Box::from_raw(p.as_ptr()) };
+			node.next = None;
+			let node_ptr = Some(unsafe { NonNull::new_unchecked(Box::into_raw(node)) });
+			match result.end {
+				None => result.start = node_ptr,
+				Some(end_ptr) => unsafe { (*end_ptr.as_ptr()).next = node_ptr },
+			}
+			result.end = node_ptr;
+			result.length += 1;
+		}
+		result
 	}
 }
 
